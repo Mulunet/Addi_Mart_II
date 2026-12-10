@@ -1,0 +1,60 @@
+import {SubCityZone} from '../types';
+
+export const MEKELLE_SUBCITIES: SubCityZone[] = [
+  {
+    id: 'hawelti',
+    nameEn: 'Hawelti',
+    nameTi: 'ሓወልቲ',
+    feeEtb: 65,
+    freeThresholdEtb: 1500,
+    etaMinutes: '20–30 mins',
+  },
+  {
+    id: 'adi_haki',
+    nameEn: 'Adi Haki',
+    nameTi: 'ዓዲ ሓቂ',
+    feeEtb: 65,
+    freeThresholdEtb: 1500,
+    etaMinutes: '20–30 mins',
+  },
+  {
+    id: 'kedamay_weyane',
+    nameEn: 'Kedamay Weyane',
+    nameTi: 'ቀዳማይ ወያነ',
+    feeEtb: 75,
+    freeThresholdEtb: 1500,
+    etaMinutes: '25–35 mins',
+  },
+  {
+    id: 'ayder',
+    nameEn: 'Ayder',
+    nameTi: 'ዓይደር',
+    feeEtb: 95,
+    freeThresholdEtb: 1500,
+    etaMinutes: '30–40 mins',
+  },
+  {
+    id: 'hadnet',
+    nameEn: 'Hadnet',
+    nameTi: 'ሓድነት',
+    feeEtb: 95,
+    freeThresholdEtb: 1500,
+    etaMinutes: '30–40 mins',
+  },
+  {
+    id: 'semien',
+    nameEn: 'Semien',
+    nameTi: 'ሰሜን',
+    feeEtb: 105,
+    freeThresholdEtb: 1500,
+    etaMinutes: '35–45 mins',
+  },
+  {
+    id: 'quiha',
+    nameEn: 'Quiha',
+    nameTi: 'ኲሓ',
+    feeEtb: 160,
+    freeThresholdEtb: 2500,
+    etaMinutes: '45–60 mins',
+  },
+];

@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Verified store manager authorized to access Store Operations Suite.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Public grocery SKU record synchronized between Store Ops Stock tab and storefront.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nameEn": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "nameTi": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["grains", "oil_spices", "produce", "dairy_bakery", "beverages", "household"]
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["kg", "liter", "g", "ml", "piece", "pack"]
+        },
+        "unitAmount": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "priceEtb": {
+          "type": "number"
+        },
+        "compareAtEtb": {
+          "type": "number"
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["in_stock", "low_stock", "out_of_stock"]
+        },
+        "stockCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "id",
+        "nameEn",
+        "nameTi",
+        "category",
+        "unit",
+        "unitAmount",
+        "priceEtb",
+        "stockStatus",
+        "stockCount",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "InventoryMeta": {
+      "title": "InventoryMeta",
+      "description": "Admin-only wholesale cost and reorder alert thresholds isolated from public catalog.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "costEtb": {
+          "type": "number"
+        },
+        "reorderLevel": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["productId", "costEtb", "reorderLevel", "updatedAt", "updatedByUid"]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Customer order with isolated PII accessible only to the owning customer and verified store admins.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["web", "android_pwa", "telegram", "whatsapp"]
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "subCityId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "subCityNameEn": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "subCityNameTi": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "deliverySlot": {
+          "type": "string",
+          "enum": ["express", "afternoon", "evening", "morning"]
+        },
+        "riderNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gpsLat": {
+          "type": "number"
+        },
+        "gpsLng": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array"
+        },
+        "substitutionPref": {
+          "type": "string",
+          "enum": ["best_match", "call_first", "remove"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "telebirr", "cbe_birr", "mpesa"]
+        },
+        "paymentRef": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "subtotalEtb": {
+          "type": "number"
+        },
+        "discountEtb": {
+          "type": "number"
+        },
+        "deliveryFeeEtb": {
+          "type": "number"
+        },
+        "totalEtb": {
+          "type": "number"
+        },
+        "deliveryPin": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "stage": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "customerUid",
+        "channel",
+        "customerName",
+        "phone",
+        "subCityId",
+        "subCityNameEn",
+        "subCityNameTi",
+        "landmark",
+        "deliverySlot",
+        "riderNote",
+        "items",
+        "substitutionPref",
+        "paymentMethod",
+        "paymentRef",
+        "promoCode",
+        "subtotalEtb",
+        "discountEtb",
+        "deliveryFeeEtb",
+        "totalEtb",
+        "deliveryPin",
+        "stage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreExpense": {
+      "title": "StoreExpense",
+      "description": "Admin-only store operational expense entry (fuel, restock, packaging, rent, rider payouts).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["fuel", "restock", "packaging", "rent", "rider", "other"]
+        },
+        "amountEtb": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "recordedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "category", "amountEtb", "note", "recordedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized store manager records."
+    },
+    "/catalog/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Public storefront inventory & pricing synced from Store Ops."
+    },
+    "/inventory_meta/{productId}": {
+      "schema": { "$ref": "#/entities/InventoryMeta" },
+      "description": "Admin-only wholesale cost and reorder alert thresholds."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Customer orders isolated by customerUid or manager role."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/StoreExpense" },
+      "description": "Admin-only operational expenses for Store Ops P&L."
+    }
+  }
+}

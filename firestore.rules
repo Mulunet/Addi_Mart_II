@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection test document (non-sensitive probe only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && isVerified()
+        && request.auth.token.email == 'gmulunet@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && isVerified()
+        && (
+          request.auth.token.email == 'gmulunet@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role == 'manager'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll([
+          'id', 'nameEn', 'nameTi', 'category', 'unit', 'unitAmount',
+          'priceEtb', 'stockStatus', 'stockCount', 'updatedAt', 'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'id', 'nameEn', 'nameTi', 'category', 'unit', 'unitAmount',
+          'priceEtb', 'compareAtEtb', 'stockStatus', 'stockCount', 'updatedAt', 'updatedByUid'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.nameTi is string && data.nameTi.size() >= 1 && data.nameTi.size() <= 120
+        && data.category in ['grains', 'oil_spices', 'produce', 'dairy_bakery', 'beverages', 'household']
+        && data.unit in ['kg', 'liter', 'g', 'ml', 'piece', 'pack']
+        && data.unitAmount is string && data.unitAmount.size() >= 1 && data.unitAmount.size() <= 16
+        && data.priceEtb is number && data.priceEtb >= 1 && data.priceEtb <= 1000000
+        && (!('compareAtEtb' in data) || (data.compareAtEtb is number && data.compareAtEtb >= 0 && data.compareAtEtb <= 1000000))
+        && data.stockStatus in ['in_stock', 'low_stock', 'out_of_stock']
+        && data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 100000
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedByUid);
+    }
+
+    function isValidInventoryMeta(data) {
+      return data.keys().hasAll(['productId', 'costEtb', 'reorderLevel', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['productId', 'costEtb', 'reorderLevel', 'updatedAt', 'updatedByUid'])
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 64 && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.costEtb is number && data.costEtb >= 0 && data.costEtb <= 1000000
+        && data.reorderLevel is int && data.reorderLevel >= 0 && data.reorderLevel <= 10000
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedByUid);
+    }
+
+    function isValidStoreOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'customerUid', 'channel', 'customerName', 'phone',
+          'subCityId', 'subCityNameEn', 'subCityNameTi', 'landmark',
+          'deliverySlot', 'riderNote', 'items', 'substitutionPref',
+          'paymentMethod', 'paymentRef', 'promoCode', 'subtotalEtb',
+          'discountEtb', 'deliveryFeeEtb', 'totalEtb', 'deliveryPin',
+          'stage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'customerUid', 'channel', 'customerName', 'phone',
+          'subCityId', 'subCityNameEn', 'subCityNameTi', 'landmark',
+          'deliverySlot', 'riderNote', 'gpsLat', 'gpsLng', 'items', 'substitutionPref',
+          'paymentMethod', 'paymentRef', 'promoCode', 'subtotalEtb',
+          'discountEtb', 'deliveryFeeEtb', 'totalEtb', 'deliveryPin',
+          'stage', 'createdAt', 'updatedAt'
+        ])
+        && data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 32 && data.orderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.customerUid)
+        && data.channel in ['web', 'android_pwa', 'telegram', 'whatsapp']
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20
+        && data.subCityId is string && data.subCityId.size() >= 1 && data.subCityId.size() <= 32
+        && data.subCityNameEn is string && data.subCityNameEn.size() >= 1 && data.subCityNameEn.size() <= 60
+        && data.subCityNameTi is string && data.subCityNameTi.size() >= 1 && data.subCityNameTi.size() <= 60
+        && data.landmark is string && data.landmark.size() >= 1 && data.landmark.size() <= 160
+        && data.deliverySlot in ['express', 'afternoon', 'evening', 'morning']
+        && data.riderNote is string && data.riderNote.size() <= 200
+        && (!('gpsLat' in data) || (data.gpsLat is number && data.gpsLat >= -90 && data.gpsLat <= 90))
+        && (!('gpsLng' in data) || (data.gpsLng is number && data.gpsLng >= -180 && data.gpsLng <= 180))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map
+        && data.substitutionPref in ['best_match', 'call_first', 'remove']
+        && data.paymentMethod in ['cod', 'telebirr', 'cbe_birr', 'mpesa']
+        && data.paymentRef is string && data.paymentRef.size() <= 64
+        && data.promoCode is string && data.promoCode.size() <= 32
+        && data.subtotalEtb is number && data.subtotalEtb >= 0 && data.subtotalEtb <= 10000000
+        && data.discountEtb is number && data.discountEtb >= 0 && data.discountEtb <= 1000000
+        && data.deliveryFeeEtb is number && data.deliveryFeeEtb >= 0 && data.deliveryFeeEtb <= 10000
+        && data.totalEtb is number && data.totalEtb >= 0 && data.totalEtb <= 10000000
+        && data.deliveryPin is string && data.deliveryPin.size() >= 4 && data.deliveryPin.size() <= 8
+        && data.stage is int && data.stage >= 0 && data.stage <= 3
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreExpense(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'amountEtb', 'note', 'recordedByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'category', 'amountEtb', 'note', 'recordedByUid', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.category in ['fuel', 'restock', 'packaging', 'rent', 'rider', 'other']
+        && data.amountEtb is number && data.amountEtb > 0 && data.amountEtb <= 10000000
+        && data.note is string && data.note.size() <= 200
+        && isValidId(data.recordedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Match Blocks ---
+
+    // 1. Admins (No self-assigned privilege escalation)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && isBootstrapAdmin();
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role'])
+        && isBootstrapAdmin();
+      allow delete: if isValidId(uid) && isBootstrapAdmin() && uid != request.auth.uid;
+    }
+
+    // 2. Public Catalog (Reads public, writes strictly Admin-only)
+    match /catalog/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isSignedIn()
+        && isValidId(productId)
+        && isValidCatalogItem(incoming())
+        && incoming().id == productId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(productId)
+        && isValidCatalogItem(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameEn', 'nameTi', 'priceEtb', 'compareAtEtb',
+          'stockStatus', 'stockCount', 'updatedAt', 'updatedByUid'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 3. Admin-Only Inventory Costing & Reorder Meta
+    match /inventory_meta/{productId} {
+      allow get: if isValidId(productId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(productId)
+        && isValidInventoryMeta(incoming())
+        && incoming().productId == productId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(productId)
+        && isValidInventoryMeta(incoming())
+        && incoming().productId == existing().productId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'costEtb', 'reorderLevel', 'updatedAt', 'updatedByUid'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 4. Customer Orders (PII isolated to owner UID and verified Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId)
+        && isSignedIn()
+        && isVerified()
+        && (existing().customerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && isVerified()
+        && (resource.data.customerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(orderId)
+        && isValidStoreOrder(incoming())
+        && incoming().orderId == orderId
+        && incoming().customerUid == request.auth.uid
+        && incoming().stage == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(orderId)
+        && isValidStoreOrder(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().customerUid == existing().customerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'riderNote', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 5. Admin-Only Operational Expenses
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidStoreExpense(incoming())
+        && incoming().id == expenseId
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidStoreExpense(incoming())
+        && incoming().id == existing().id
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amountEtb', 'note'])
+        && isAdmin();
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+  }
+}

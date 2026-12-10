@@ -1,0 +1,6 @@
+{
+  "name": "Addi Mart | ዓዲ ማርት",
+  "description": "Hyperlocal quick-commerce grocery and daily essentials delivery across Mekelle, Tigray, Ethiopia via Web, Android PWA, Telegram Mini App, and WhatsApp.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
